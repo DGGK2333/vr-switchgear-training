@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ede90c940723f364abb6947d9431ff8d, type: 3}
+  m_Name: "Step_step_05_\u8BBE\u5907\u68C0\u67E5\u4E0E\u4F5C\u4E1A"
+  m_EditorClassIdentifier: 
+  stepId: step_05
+  displayName: "\u8BBE\u5907\u68C0\u67E5\u4E0E\u4F5C\u4E1A"
+  instruction: "\u6253\u5F00\u67DC\u95E8\uFF0C\u68C0\u67E5\u5185\u90E8\u63A5\u7EBF\u4E0E\u5143\u4EF6\u72B6\u6001\uFF0C\u5B8C\u6210\u5DE5\u5355\u6240\u5217\u68C0\u67E5\u9879\u3002"
+  requiresPowerOff: 1
+  requiresLockout: 1
+  missingPrereqViolationId: v_no_verify
+  completeHint: "\u4F5C\u4E1A\u5B8C\u6210"
