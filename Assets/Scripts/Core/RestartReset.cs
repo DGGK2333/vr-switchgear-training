@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
@@ -21,6 +22,19 @@ namespace VRTraining
         private Rigidbody tagBody;
         private Vector3 orderHomePos;
         private Quaternion orderHomeRot;
+        private float holdHomeUntil;
+
+        private void LateUpdate()
+        {
+            // 复位后再按住半秒：抓取缓动/插槽吸附可能在复位那一帧之后还想把道具拽回去
+            if (Time.time > holdHomeUntil) return;
+
+            if (safetyTag != null && !safetyTag.isSelected)
+                safetyTag.transform.SetPositionAndRotation(homePos, homeRot);
+
+            if (workOrder != null)
+                workOrder.SetPositionAndRotation(orderHomePos, orderHomeRot);
+        }
 
         private void Awake()
         {
@@ -62,6 +76,10 @@ namespace VRTraining
 
         private void OnStarted(TrainingSession s)
         {
+            // 先释放所有交互器的选中：上一局手里还抓着挂牌/工单时重开，
+            // 道具会被射线继续拖着走，蹭进插槽就会触发 step_03 的错步判定（-10 分）
+            ReleaseSelections();
+
             // 开局关门：铭牌在门面上，门开着它是侧对着玩家的
             if (door != null) door.SetOpen(false);
 
@@ -94,6 +112,8 @@ namespace VRTraining
                     orderBody.angularVelocity = Vector3.zero;
                 }
             }
+
+            holdHomeUntil = Time.time + 0.5f;
         }
 
         /// <summary>装配用（Editor 构建脚本调用）</summary>
@@ -105,6 +125,28 @@ namespace VRTraining
             safetyTag = tagInteractable;
             door = doorCtrl;
             workOrder = order;
+        }
+
+        /// <summary>把所有射线/手柄上挂着的选中全部放掉</summary>
+        private void ReleaseSelections()
+        {
+            var origin = GameObject.Find("XR Origin (XR Rig)");
+            if (origin == null) return;
+
+            var interactors = origin.GetComponentsInChildren<XRBaseInteractor>(true);
+            for (int i = 0; i < interactors.Length; i++)
+            {
+                var interactor = interactors[i];
+                var manager = interactor != null ? interactor.interactionManager : null;
+                if (manager == null || !interactor.hasSelection) continue;
+
+                var selected = new List<IXRSelectInteractable>(interactor.interactablesSelected);
+                for (int j = 0; j < selected.Count; j++)
+                {
+                    if (selected[j] == null) continue;
+                    manager.SelectExit((IXRSelectInteractor)interactor, selected[j]);
+                }
+            }
         }
     }
 }

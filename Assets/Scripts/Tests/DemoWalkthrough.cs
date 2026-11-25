@@ -115,9 +115,17 @@ namespace VRTraining.Tests
             Check("结算面板已弹出", PanelAlpha() > 0.9f);
 
             // 重开 → 现场应复位 → 带电操作即时判死
+            var rayForSelect = GameObject.Find("Right Controller").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRRayInteractor>();
+            var tagGrab = GameObject.Find("SafetyTag").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRGrabInteractable>();
+            rayForSelect.interactionManager.SelectEnter(rayForSelect, tagGrab);
+            yield return new WaitForSeconds(0.1f);
+            Check("模拟上一局手里还抓着挂牌", rayForSelect.hasSelection);
+
             session.Restart();
             yield return new WaitForSeconds(0.3f);
             Check("重开后回到 step_01", session.IsRunning && Idx() == 0);
+            Check("重开后已释放所有选中", !rayForSelect.hasSelection);
+            Check("重开后没有误记违规", session.ViolationCount == 0);
 
             var tagNow = GameObject.Find("SafetyTag").transform;
             Check("重开后挂牌回到工具架", Vector3.Distance(tagNow.position, homeTagPos) < 0.15f);

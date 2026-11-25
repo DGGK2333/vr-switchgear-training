@@ -133,12 +133,12 @@ Assets/
 
 ## 四、验收结果
 
-### 自动化自检（已跑通 33/33）
+### 自动化自检（已跑通 36/36）
 
 `Assets/Scripts/Tests/DemoWalkthrough.cs` 在 Play 模式驱动真实配置走完整流程，结果打到 Console：
 
 ```
-===== WALKTHROUGH  pass=33 fail=0 =====
+===== WALKTHROUGH  pass=36 fail=0 =====
   PASS  autoStart 已开始训练
   PASS  起始步骤 = step_01
   PASS  没拿工单点铭牌不推进
@@ -164,7 +164,10 @@ Assets/
   PASS  分数 = 100 - 违规扣分 - 超时扣分
   PASS  评级与及格线一致
   PASS  结算面板已弹出
+  PASS  模拟上一局手里还抓着挂牌
   PASS  重开后回到 step_01
+  PASS  重开后已释放所有选中
+  PASS  重开后没有误记违规
   PASS  重开后挂牌回到工具架
   PASS  重开后工单回到工具架
   PASS  重开后工单持有状态已清空
@@ -259,6 +262,7 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 | 落位归一化用的是门板局部坐标，重挂到柜体后又被覆盖回门上（按钮跑到门板坐标 (0.1,0.2,0.022)） | 中 | 归一化改成柜体坐标 |
 | 对 kinematic 刚体写 velocity 会刷警告 | 低 | 加 `!isKinematic` 判断 |
 | 门在开局就打开，步骤 1 的铭牌（在门面上）变成侧对玩家 | 中 | 改为进入 step_02 才自动开门，重开回到关门 |
+| 通关后按 R 重开时，上一局手里的挂牌仍被射线抓着，会自己蹭进插槽触发 step_03 错步判定，白扣 10 分 | 高 | 重开时先 `SelectExit` 释放所有交互器，再复位；复位后 0.5 秒内继续压住位置，抵消抓取缓动 |
 | 步骤 1 文案说「拿起工单」但场景里**没有工单**，只能抓挂牌 | 高 | 生成带印字的可抓工单，`requiresWorkOrder` 进前置条件，重开自动收回 |
 | 复电按钮按世界坐标当局部坐标摆位，浮在门外 0.3 m | 高 | 修 builder，装配器再加落位归一化兜底 |
 | 结算面板挂在自己身上又 `SetActive(false)` 自己，收不到结算事件 | 高 | 改 CanvasGroup 控 alpha，物体常驻 active |
