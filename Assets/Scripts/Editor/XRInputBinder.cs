@@ -52,7 +52,17 @@ namespace VRTraining.EditorTools
             count += BindHand(origin.transform, "Left Controller", map, "XRI LeftHand", "XRI LeftHand Interaction");
             count += BindHand(origin.transform, "Right Controller", map, "XRI RightHand", "XRI RightHand Interaction");
 
-            Debug.Log($"[Bind] 已绑定 {count} 个输入动作（头显 + 双手 射线/选中/抓取/UI）。");
+            Debug.Log($"[Bind] 已绑定 {count} 个输入动作（头显 + 双手 射线/选中/抓取/UI）。" +
+                      "扳机抓取由运行期的 XRInputDefaults 追加（.inputactions 由 importer 重建，改资产不持久）。");
+        }
+
+        /// <summary>
+        /// Starter Assets 里「选中/抓取」绑的是 Grip，扳机只负责 Activate。
+        /// 模拟器上扳机 = 鼠标左键，用户按左键当然没反应。
+        /// 扳机绑定与 Toggle 由运行期组件 XRInputDefaults 处理。
+        /// </summary>
+        private static void BindHandEndpoint()
+        {
         }
 
         private static int BindHand(Transform origin, string controllerName,

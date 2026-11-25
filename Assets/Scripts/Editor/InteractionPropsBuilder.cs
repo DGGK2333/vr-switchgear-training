@@ -39,7 +39,7 @@ namespace VRTraining.EditorTools
             if (CabinetNode(interior.parent, "SafetyTag") == null)
             {
                 var tag = CreateBox("SafetyTag", cabinet.transform,
-                    new Vector3(0.80f, 1.10f, 0.20f),
+                    new Vector3(0.80f, 1.035f, 0.20f),   // y 要让 21cm 高的牌子整体落在台面(0.92)之上
                     new Vector3(0.10f, 0.14f, 0.006f),
                     ColorOf(0.80f, 0.12f, 0.10f));   // 红底
 

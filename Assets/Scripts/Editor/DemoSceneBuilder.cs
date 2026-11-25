@@ -56,6 +56,11 @@ namespace VRTraining.EditorTools
             ConfigureXRUI(cam);
             XRInputBinder.Bind();
 
+            // 运行期把扳机也接到 Select 上（Grip 仍可用），并改成点一下保持选中
+            var originGo = GameObject.Find("XR Origin (XR Rig)");
+            if (originGo != null && originGo.GetComponent<XRInputDefaults>() == null)
+                originGo.AddComponent<XRInputDefaults>();
+
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             Debug.Log("[Build] 场景装配完成：环境 / UI / 交互 / 高亮 / 柜体可视化 全部就绪。");
@@ -197,13 +202,13 @@ namespace VRTraining.EditorTools
             var line = Box("Env_SafetyLine", root.transform, new Vector3(0f, 0.002f, 0.92f),
                 new Vector3(2.4f, 0.004f, 0.06f), Mat("Env_SafetyLine", new Color(0.95f, 0.78f, 0.12f)));
 
-            // 工具架（挂牌起始位置，右手边够得到）
-            var s1 = Box("Env_Shelf_Post_L", root.transform, new Vector3(1.02f, 0.45f, 0.42f),
+            // 工具架（挂牌/工单起始位置，右手边够得到；立柱放两侧，别跟纸片重叠）
+            var s1 = Box("Env_Shelf_Post_L", root.transform, new Vector3(0.95f, 0.45f, 0.42f),
                 new Vector3(0.04f, 0.9f, 0.04f), Mat("Env_Shelf", new Color(0.28f, 0.29f, 0.31f)));
-            var s2 = Box("Env_Shelf_Post_R", root.transform, new Vector3(1.42f, 0.45f, 0.42f),
+            var s2 = Box("Env_Shelf_Post_R", root.transform, new Vector3(1.50f, 0.45f, 0.42f),
                 new Vector3(0.04f, 0.9f, 0.04f), Mat("Env_Shelf", new Color(0.28f, 0.29f, 0.31f)));
-            var s3 = Box("Env_Shelf_Top", root.transform, new Vector3(1.22f, 0.9f, 0.42f),
-                new Vector3(0.46f, 0.04f, 0.30f), Mat("Env_Shelf", new Color(0.28f, 0.29f, 0.31f)));
+            var s3 = Box("Env_Shelf_Top", root.transform, new Vector3(1.225f, 0.9f, 0.42f),
+                new Vector3(0.62f, 0.04f, 0.30f), Mat("Env_Shelf", new Color(0.28f, 0.29f, 0.31f)));
 
             // 静态批处理：这些永远不动
             MarkStatic(floor); MarkStatic(wallA); MarkStatic(wallB); MarkStatic(line);
@@ -466,7 +471,11 @@ namespace VRTraining.EditorTools
                 var tagRb = tag.GetComponent<Rigidbody>();
                 if (tagRb == null) tagRb = tag.gameObject.AddComponent<Rigidbody>();
                 tagRb.useGravity = false;
-                tagRb.isKinematic = false;
+                tagRb.isKinematic = true;   // 运动学：不参与物理解算，抓取时由 XR 驱动，不会被挤飞
+                tagRb.interpolation = RigidbodyInterpolation.Interpolate;
+                tagRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                tagRb.drag = 1.5f;
+                tagRb.angularDrag = 2f;
 
                 var grab = tag.GetComponent<XRGrabInteractable>();
                 if (grab == null) grab = tag.gameObject.AddComponent<XRGrabInteractable>();
@@ -474,8 +483,8 @@ namespace VRTraining.EditorTools
                 grab.throwOnDetach = false;
                 grab.attachEaseInTime = 0.12f;
 
-                // 起点放在工具架上（原来悬在半空）
-                tag.localPosition = new Vector3(1.22f, 0.97f, 0.42f);
+                // 起点放在工具架上：留出台面高度、也跟工单拉开，避免两个刚体碰撞体互相顶着漂
+                tag.localPosition = new Vector3(1.35f, 1.04f, 0.42f);
                 tag.localRotation = Quaternion.Euler(0f, -18f, 0f);
             }
 
@@ -525,7 +534,7 @@ namespace VRTraining.EditorTools
             var old = cabinet.transform.Find("WorkOrder");
             if (old != null) Object.DestroyImmediate(old.gameObject);
 
-            var paper = Box("WorkOrder", cabinet.transform, new Vector3(1.05f, 1.005f, 0.40f),
+            var paper = Box("WorkOrder", cabinet.transform, new Vector3(1.07f, 1.04f, 0.40f),
                 new Vector3(0.15f, 0.21f, 0.004f), Mat("Mat_WorkOrder", new Color(0.96f, 0.96f, 0.94f)));
             paper.transform.localRotation = Quaternion.Euler(0f, 15f, 0f);
 
@@ -560,7 +569,11 @@ namespace VRTraining.EditorTools
 
             var rb = paper.AddComponent<Rigidbody>();
             rb.useGravity = false;
-            rb.isKinematic = false;
+            rb.isKinematic = true;   // 运动学：同上
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.drag = 1.5f;
+            rb.angularDrag = 2f;
 
             // 纸片只有 4 mm 厚，碰撞体按局部 z 加厚到 2 cm，否则近手抓基本抓不住
             var paperBox = paper.GetComponent<BoxCollider>();
@@ -571,7 +584,12 @@ namespace VRTraining.EditorTools
             grab.throwOnDetach = false;
             grab.attachEaseInTime = 0.12f;
 
-            Select(paper, session, false, Spec(TrainingActionKind.PickWorkOrder, null, null, null, true));
+            // 已经自带 XRGrabInteractable，就不要再挂 XRSimpleInteractable：
+            // 同一个 Collider 被两个 Interactable 注册会冲突，事件可能挂到错的那个上
+            var act = paper.GetComponent<XRSelectAction>();
+            if (act == null) act = paper.AddComponent<XRSelectAction>();
+            act.Configure(session, false,
+                new[] { Spec(TrainingActionKind.PickWorkOrder, null, null, null, true) });
         }
 
         /// <summary>铭牌上打设备编号，否则「核对编号」没有可核对的东西。</summary>
