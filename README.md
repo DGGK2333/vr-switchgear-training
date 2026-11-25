@@ -133,16 +133,17 @@ Assets/
 
 ## 四、验收结果
 
-### 自动化自检（已跑通 36/36）
+### 自动化自检（已跑通 37/37）
 
 `Assets/Scripts/Tests/DemoWalkthrough.cs` 在 Play 模式驱动真实配置走完整流程，结果打到 Console：
 
 ```
-===== WALKTHROUGH  pass=36 fail=0 =====
+===== WALKTHROUGH  pass=37 fail=0 =====
   PASS  autoStart 已开始训练
   PASS  起始步骤 = step_01
   PASS  没拿工单点铭牌不推进
   PASS  没拿工单记 1 次违规
+  PASS  1.2 秒内重复误触只记一次
   PASS  工单已拿起
   PASS  拿工单后点铭牌进入 step_02
   PASS  进入 step_02 柜门自动打开
@@ -262,6 +263,8 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 | 落位归一化用的是门板局部坐标，重挂到柜体后又被覆盖回门上（按钮跑到门板坐标 (0.1,0.2,0.022)） | 中 | 归一化改成柜体坐标 |
 | 对 kinematic 刚体写 velocity 会刷警告 | 低 | 加 `!isKinematic` 判断 |
 | 门在开局就打开，步骤 1 的铭牌（在门面上）变成侧对玩家 | 中 | 改为进入 step_02 才自动开门，重开回到关门 |
+| 连点同一个错误目标会**每次**扣分（试玩几下分数就归零），演示时很难看 | 中 | 同一条违规 1.2 秒内合并计数，只记一次 |
+| 从未打过包，无法证明交付物能跑 | 中 | 已出 Windows 包并实机启动验证：初始化无异常，Player.log 干净 |
 | 通关后按 R 重开时，上一局手里的挂牌仍被射线抓着，会自己蹭进插槽触发 step_03 错步判定，白扣 10 分 | 高 | 重开时先 `SelectExit` 释放所有交互器，再复位；复位后 0.5 秒内继续压住位置，抵消抓取缓动 |
 | 步骤 1 文案说「拿起工单」但场景里**没有工单**，只能抓挂牌 | 高 | 生成带印字的可抓工单，`requiresWorkOrder` 进前置条件，重开自动收回 |
 | 复电按钮按世界坐标当局部坐标摆位，浮在门外 0.3 m | 高 | 修 builder，装配器再加落位归一化兜底 |
@@ -279,7 +282,22 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 
 ---
 
-## 八、还能往哪优化（尚未做）
+## 八、构建
+
+```
+菜单 File → Build Settings → Windows x86_64 → Build
+或 MCP: manage_build build target=windows64 output_path=Builds/Win64/Demo.exe
+```
+
+现状：`Builds/Win64/Demo.exe`，整包 **110 MB**（UnityPlayer.dll 31 MB + Managed 29 MB + 场景 9.6 MB），
+构建 0 error 0 warning，实机启动后 Player.log 无异常。
+
+包里保留了 `XR Device Simulator`，所以没头显也能用同一套键鼠操作（`Space` 接管右手、`G`/鼠标左键抓取）。
+若要给别人演示，`Builds/` 已被 `.gitignore` 排除，单独拷这个目录即可。
+
+---
+
+## 九、还能往哪优化（尚未做）
 
 1. 录音：挂牌「咔」、拨杆「啪」、错误提示音，成本低、观感提升最大
 2. 验电笔做成可抓物体（现在验电是空手点测试点，文案里却说抓笔）
@@ -293,7 +311,7 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 
 ---
 
-## 九、这段经历怎么写进简历
+## 十、这段经历怎么写进简历
 
 > **VR 配电柜停送电安全操作实训系统** | 独立开发 | 2026.11 - 2026.12
 > · 基于 **XR Interaction Toolkit** 实现射线拾取、手柄抓取、Socket 装配三类交互，覆盖工单核对、断路器分合闸、挂牌上锁、三相逐点验电、设备检查与复电全流程
@@ -307,7 +325,7 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 
 ---
 
-## 十、常见问题
+## 十一、常见问题
 
 | 现象 | 原因 | 解决 |
 |---|---|---|

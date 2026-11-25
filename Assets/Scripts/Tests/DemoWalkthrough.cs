@@ -49,6 +49,10 @@ namespace VRTraining.Tests
             Check("没拿工单点铭牌不推进", Idx() == 0);
             Check("没拿工单记 1 次违规", session.ViolationCount == 1);
 
+            Fire("NamePlate");
+            yield return new WaitForSeconds(0.1f);
+            Check("1.2 秒内重复误触只记一次", session.ViolationCount == 1);
+
             Fire("WorkOrder");
             yield return new WaitForSeconds(0.1f);
             Check("工单已拿起", session.IsWorkOrderHeld);
@@ -117,7 +121,9 @@ namespace VRTraining.Tests
             // 重开 → 现场应复位 → 带电操作即时判死
             var rayForSelect = GameObject.Find("Right Controller").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRRayInteractor>();
             var tagGrab = GameObject.Find("SafetyTag").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRGrabInteractable>();
-            rayForSelect.interactionManager.SelectEnter(rayForSelect, tagGrab);
+            rayForSelect.interactionManager.SelectEnter(
+                (UnityEngine.XR.Interaction.Toolkit.IXRSelectInteractor)rayForSelect,
+                (UnityEngine.XR.Interaction.Toolkit.IXRSelectInteractable)tagGrab);
             yield return new WaitForSeconds(0.1f);
             Check("模拟上一局手里还抓着挂牌", rayForSelect.hasSelection);
 

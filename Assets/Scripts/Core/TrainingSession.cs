@@ -59,6 +59,8 @@ namespace VRTraining
         private readonly HashSet<string> verifiedPoints = new HashSet<string>();
         private float startTime;
         private float lastDuration;
+        private string lastViolationId;
+        private float lastViolationTime;
 
         private void Start()
         {
@@ -85,6 +87,8 @@ namespace VRTraining
             IsPowerOff = false;
             IsLockedOut = false;
             IsWorkOrderHeld = false;
+            lastViolationId = null;
+            lastViolationTime = 0f;
             lastDuration = 0f;
             startTime = Time.time;
             isRunning = true;
@@ -240,6 +244,15 @@ namespace VRTraining
                 Debug.LogWarning($"[Training] 找不到违规定义 '{violationId}'，已忽略。检查 violationLibrary 是否漏配。", this);
                 return;
             }
+
+            // 1.2 秒内同一条违规视为同一次误触（连点、手柄抖动），不重复扣分
+            if (violationId == lastViolationId && Time.time - lastViolationTime < 1.2f)
+            {
+                Debug.Log($"[Training] 违规「{def.displayName}」1.2s 内重复触发，合并计数。");
+                return;
+            }
+            lastViolationId = violationId;
+            lastViolationTime = Time.time;
 
             var record = new ViolationRecord
             {
