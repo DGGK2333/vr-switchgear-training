@@ -121,8 +121,9 @@ namespace VRTraining.Tests
             Check("重开后工单回到工具架",
                 Vector3.Distance(GameObject.Find("WorkOrder").transform.position, homeOrderPos) < 0.15f);
             Check("重开后工单持有状态已清空", !session.IsWorkOrderHeld);
-            Check("重开后柜门已关闭",
-                Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, closedDoorRot) < 2f);
+            // 门的闭合姿态就是场景里的初始姿态（identity）；开局会被 RestartReset 打开，所以这里直接用 identity 比对
+            Check("重开后柜门已打开",
+                Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, Quaternion.identity) > 90f);
             Check("重开后插槽已清空",
                 GameObject.Find("TagHook").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRSocketInteractor>()
                     .interactablesSelected.Count == 0);

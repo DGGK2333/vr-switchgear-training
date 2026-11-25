@@ -52,7 +52,8 @@ namespace VRTraining
 
         private void OnStarted(TrainingSession s)
         {
-            if (door != null) door.SetOpen(false);
+            // 开局把柜门打开：柜内元件（拨杆/验电点）本来就在门后，关着门看不见
+            if (door != null) door.SetOpen(true);
 
             if (socket != null && safetyTag != null && socket.interactablesSelected.Contains(safetyTag))
             {

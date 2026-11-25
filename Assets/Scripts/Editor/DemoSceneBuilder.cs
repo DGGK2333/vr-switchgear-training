@@ -397,7 +397,7 @@ namespace VRTraining.EditorTools
             if (plateBox != null)
             {
                 var bc = plateBox.GetComponent<BoxCollider>();
-                if (bc != null) bc.size = new Vector3(bc.size.x, bc.size.y, 4f);   // 铭牌也是 6 mm 薄板
+                if (bc != null) bc.size = new Vector3(bc.size.x, bc.size.y, 4f);   // 铭牌是 6 mm 薄板，只加厚 z
             }
             GrowCollider(interior.Find("Breaker_Lever"), 2.0f);
             GrowCollider(pivot.Find("Door_Handle"), 1.8f);
@@ -520,6 +520,7 @@ namespace VRTraining.EditorTools
                 var dc = handle.GetComponent<DoorController>();
                 if (dc == null) dc = handle.gameObject.AddComponent<DoorController>();
                 dc.Configure(pivot);
+                dc.SetOpen(false);   // 场景资产里保持关门姿态，运行期开局由 RestartReset 打开
             }
         }
 
@@ -826,23 +827,26 @@ namespace VRTraining.EditorTools
                 StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
         }
 
-        /// <summary>放大碰撞体倍率（只改 collider，不改视觉）</summary>
+        /// <summary>
+        /// 放大碰撞体倍率。必须写成绝对尺寸（基础立方体 collider=1、圆柱 capsule 半径 0.5/高 2），
+        /// 否则每次装配都在上一次的结果上再乘一遍，跑几次就变成几米大的隐形盒。
+        /// </summary>
         private static void GrowCollider(Transform t, float k)
         {
             if (t == null) return;
 
             var box = t.GetComponent<BoxCollider>();
-            if (box != null) box.size = box.size * k;
+            if (box != null) box.size = Vector3.one * k;
 
             var cap = t.GetComponent<CapsuleCollider>();
             if (cap != null)
             {
-                cap.radius *= k;
-                cap.height *= k;
+                cap.radius = 0.5f * k;
+                cap.height = 2f * k;
             }
 
             var sph = t.GetComponent<SphereCollider>();
-            if (sph != null) sph.radius *= k;
+            if (sph != null) sph.radius = 0.5f * k;
         }
 
         /// <summary>在共享材质上打开 _EMISSION（不产生材质实例，Emission 默认黑色所以视觉不变）</summary>

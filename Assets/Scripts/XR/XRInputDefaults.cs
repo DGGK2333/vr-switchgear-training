@@ -44,7 +44,9 @@ namespace VRTraining
             foreach (var ray in origin.GetComponentsInChildren<XRRayInteractor>(true))
             {
                 if (!ray.name.Contains(side + " Controller")) continue;
-                ray.selectActionTrigger = XRBaseControllerInteractor.InputTriggerType.Toggle;
+                // StateChange：按住选中、松开放开。这样每一次点击都作用在射线指着的东西上，
+                // 不会出现 Toggle 下"要先点一下取消、才能选别的东西"的粘滞感。
+                ray.selectActionTrigger = XRBaseControllerInteractor.InputTriggerType.StateChange;
             }
         }
 
