@@ -42,18 +42,28 @@ namespace VRTraining
 
         private void OnEnable()
         {
-            if (session != null) session.Started += OnStarted;
+            if (session == null) return;
+            session.Started += OnStarted;
+            session.StepStarted += OnStepStarted;
         }
 
         private void OnDisable()
         {
-            if (session != null) session.Started -= OnStarted;
+            if (session == null) return;
+            session.Started -= OnStarted;
+            session.StepStarted -= OnStepStarted;
+        }
+
+        /// <summary>步骤 1 要核对门上的铭牌（门关着才正对玩家），进入步骤 2 才需要柜内作业，这时自动开门。</summary>
+        private void OnStepStarted(TrainingStep step, int index)
+        {
+            if (step != null && step.stepId == "step_02" && door != null) door.SetOpen(true);
         }
 
         private void OnStarted(TrainingSession s)
         {
-            // 开局把柜门打开：柜内元件（拨杆/验电点）本来就在门后，关着门看不见
-            if (door != null) door.SetOpen(true);
+            // 开局关门：铭牌在门面上，门开着它是侧对着玩家的
+            if (door != null) door.SetOpen(false);
 
             if (socket != null && safetyTag != null && socket.interactablesSelected.Contains(safetyTag))
             {
@@ -66,7 +76,7 @@ namespace VRTraining
             {
                 safetyTag.transform.SetPositionAndRotation(homePos, homeRot);
 
-                if (tagBody != null)
+                if (tagBody != null && !tagBody.isKinematic)
                 {
                     tagBody.velocity = Vector3.zero;
                     tagBody.angularVelocity = Vector3.zero;
@@ -78,7 +88,7 @@ namespace VRTraining
                 workOrder.SetPositionAndRotation(orderHomePos, orderHomeRot);
 
                 var orderBody = workOrder.GetComponent<Rigidbody>();
-                if (orderBody != null)
+                if (orderBody != null && !orderBody.isKinematic)
                 {
                     orderBody.velocity = Vector3.zero;
                     orderBody.angularVelocity = Vector3.zero;

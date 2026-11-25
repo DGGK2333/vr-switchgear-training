@@ -56,6 +56,9 @@ namespace VRTraining.Tests
             Fire("NamePlate");
             yield return new WaitForSeconds(0.1f);
             Check("拿工单后点铭牌进入 step_02", Idx() == 1);
+            yield return new WaitForSeconds(0.3f);
+            Check("进入 step_02 柜门自动打开",
+                Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, Quaternion.identity) > 90f);
 
             // 顺序错误：未断电就挂牌（此时还停在 step_02，插入挂牌应记违规且不推进）
             Socket(true);
@@ -121,9 +124,9 @@ namespace VRTraining.Tests
             Check("重开后工单回到工具架",
                 Vector3.Distance(GameObject.Find("WorkOrder").transform.position, homeOrderPos) < 0.15f);
             Check("重开后工单持有状态已清空", !session.IsWorkOrderHeld);
-            // 门的闭合姿态就是场景里的初始姿态（identity）；开局会被 RestartReset 打开，所以这里直接用 identity 比对
-            Check("重开后柜门已打开",
-                Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, Quaternion.identity) > 90f);
+            // 门的闭合姿态就是场景里的初始姿态（identity）
+            Check("重开后柜门已关闭",
+                Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, Quaternion.identity) < 3f);
             Check("重开后插槽已清空",
                 GameObject.Find("TagHook").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRSocketInteractor>()
                     .interactablesSelected.Count == 0);

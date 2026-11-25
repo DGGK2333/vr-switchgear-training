@@ -167,7 +167,7 @@ namespace VRTraining.EditorTools
                 || cabinet.transform.Find("SafetyTag") == null
                 || interior.Find("TestPoint_1") == null
                 || interior.Find("InspectionTarget") == null
-                || pivot.Find("RecloseButton") == null;
+                || cabinet.transform.Find("RecloseButton") == null;
 
             if (missing) InteractionPropsBuilder.Build();
         }
@@ -391,6 +391,24 @@ namespace VRTraining.EditorTools
                 if (t != null) MarkStatic(t.gameObject);
             }
 
+            // 挂钩 / 复电按钮从门板挪到柜体右前立沿：
+            // 它们原本长在门面上，门一开就转到侧面（正对着墙），玩家根本找不到
+            var frameHookT = pivot.Find("TagHook");
+            if (frameHookT != null)
+            {
+                frameHookT.SetParent(cabinet.transform, true);
+                frameHookT.localPosition = new Vector3(0.435f, 1.18f, 0.315f);
+                frameHookT.localRotation = Quaternion.identity;
+            }
+
+            var frameBtnT = pivot.Find("RecloseButton");
+            if (frameBtnT != null)
+            {
+                frameBtnT.SetParent(cabinet.transform, true);
+                frameBtnT.localPosition = new Vector3(0.435f, 1.05f, 0.315f);
+                frameBtnT.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+
             // 交互目标的世界尺寸都很小（验电点才 3 cm），VR 里射线很难打中，放大碰撞体
             GrowCollider(pivot.Find("NamePlate"), 1.6f);
             var plateBox = pivot.Find("NamePlate");
@@ -401,13 +419,13 @@ namespace VRTraining.EditorTools
             }
             GrowCollider(interior.Find("Breaker_Lever"), 2.0f);
             GrowCollider(pivot.Find("Door_Handle"), 1.8f);
-            GrowCollider(pivot.Find("RecloseButton"), 2.0f);
+            GrowCollider(cabinet.transform.Find("RecloseButton"), 2.0f);
             GrowCollider(interior.Find("InspectionTarget"), 1.4f);
             for (int i = 1; i <= 3; i++) GrowCollider(interior.Find($"TestPoint_{i}"), 2.2f);
 
-            // 交互物件的落位归一化：老场景里这些点是按世界坐标算的，会浮在门外
-            var recloseT = pivot.Find("RecloseButton");
-            if (recloseT != null) recloseT.localPosition = new Vector3(0.10f, 0.20f, 0.022f);
+            // 交互物件的落位归一化：老场景里这些点是按门板局部坐标算的，重挂到柜体后要用柜体坐标
+            var recloseT = cabinet.transform.Find("RecloseButton");
+            if (recloseT != null) recloseT.localPosition = new Vector3(0.435f, 1.05f, 0.315f);
 
             for (int i = 1; i <= 3; i++)
             {
@@ -441,7 +459,7 @@ namespace VRTraining.EditorTools
                         Spec(TrainingActionKind.RaiseViolationIfLive, null, "v_power_live", null, true));
 
             // 3 挂牌上锁（插槽：挂上=上锁+完成步骤，摘下=解锁）
-            var hook = pivot.Find("TagHook");
+            var hook = cabinet.transform.Find("TagHook");
             if (hook != null && tag != null)
             {
                 var col = hook.GetComponent<Collider>();
@@ -504,7 +522,7 @@ namespace VRTraining.EditorTools
                     Spec(TrainingActionKind.CompleteStep, "step_05", null, "v_wrong_step"));
 
             // 6 复电
-            var reclose = pivot.Find("RecloseButton");
+            var reclose = cabinet.transform.Find("RecloseButton");
             if (reclose != null)
                 Select(reclose.gameObject, session, false,
                     Spec(TrainingActionKind.Unlock, null, null, null, true),
@@ -620,7 +638,7 @@ namespace VRTraining.EditorTools
         }
 
         private static void WireRestartReset(TrainingSession session, GameObject cabinet)        {
-            var hook = cabinet.transform.Find("DoorPivot/TagHook");
+            var hook = cabinet.transform.Find("TagHook");
             var tag = cabinet.transform.Find("SafetyTag");
             var order = cabinet.transform.Find("WorkOrder");
             var handle = cabinet.transform.Find("DoorPivot/Door_Handle");
@@ -674,11 +692,11 @@ namespace VRTraining.EditorTools
             Add("step_01", pivot.Find("NamePlate"));
             Add("step_01", cabinet.transform.Find("WorkOrder"));
             Add("step_02", interior.Find("Breaker_Lever"));
-            Add("step_03", pivot.Find("TagHook"));
+            Add("step_03", cabinet.transform.Find("TagHook"));
             Add("step_03", tag);
             for (int i = 1; i <= 3; i++) Add("step_04", interior.Find($"TestPoint_{i}"));
             Add("step_05", interior.Find("InspectionTarget"));
-            Add("step_06", pivot.Find("RecloseButton"));
+            Add("step_06", cabinet.transform.Find("RecloseButton"));
 
             var cage = session.GetComponent<StepHighlighter>();
             if (cage == null) cage = session.gameObject.AddComponent<StepHighlighter>();

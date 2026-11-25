@@ -133,18 +133,19 @@ Assets/
 
 ## 四、验收结果
 
-### 自动化自检（已跑通 32/32）
+### 自动化自检（已跑通 33/33）
 
 `Assets/Scripts/Tests/DemoWalkthrough.cs` 在 Play 模式驱动真实配置走完整流程，结果打到 Console：
 
 ```
-===== WALKTHROUGH  pass=32 fail=0 =====
+===== WALKTHROUGH  pass=33 fail=0 =====
   PASS  autoStart 已开始训练
   PASS  起始步骤 = step_01
   PASS  没拿工单点铭牌不推进
   PASS  没拿工单记 1 次违规
   PASS  工单已拿起
   PASS  拿工单后点铭牌进入 step_02
+  PASS  进入 step_02 柜门自动打开
   PASS  未断电挂牌不推进步骤
   PASS  未断电挂牌再记 1 次违规（累计 2）
   PASS  插槽插入后状态为上锁
@@ -211,10 +212,10 @@ TagHook / RecloseButton / Busbar_1 / SafetyTag / Door_Handle   全部 OK
 | 1 核对编号 | `NamePlate` | XRSimpleInteractable + XRSelectAction | `CompleteStep` @step_01，错步 `v_missing_check`；步骤本身 `requiresWorkOrder` |
 | 2 断电 | `Breaker_Lever` | 同上 | ① `TogglePower` ② `CompleteStep` @step_02 ③ `CompleteStep` @step_06（后两条 silent） |
 | 带电触摸 | `MainBreaker` `Busbar_1..3` | 同上 | `RaiseViolationIfLive` → `v_power_live`（带电才记，已断电只打日志） |
-| 3 挂牌 | `TagHook` | XRSocketInteractor + XRSocketAction | 插入：① `LockOut` ② `CompleteStep` @step_03；取出：`Unlock` |
+| 3 挂牌 | `TagHook`（柜体右侧立沿 x=0.435 / y=1.18 / z=0.315，门面上找不到） | XRSocketInteractor + XRSocketAction | 插入：① `LockOut` ② `CompleteStep` @step_03；取出：`Unlock` |
 | 4 验电 | `TestPoint_1..3` | XRSimpleInteractable + XRSelectAction | `VerifyPoint` @step_04（按物体名去重计数，满 3 才推进） |
 | 5 检查 | `InspectionTarget` | 同上 | `CompleteStep` @step_05（要求已断电 + 已上锁） |
-| 6 复电 | `RecloseButton` | 同上 | ① `Unlock` ② `PowerOn` ③ `CompleteStep` @step_06 |
+| 6 复电 | `RecloseButton`（同一立沿下方 y=1.05） | 同上 | ① `Unlock` ② `PowerOn` ③ `CompleteStep` @step_06 |
 | 开门 | `Door_Handle` | XRSimpleInteractable + DoorController | 点一下开/关，绕 `DoorPivot` 平滑转 -100° |
 
 `silentMismatch` 的作用：同一物体挂多条分步骤动作时，不匹配的那条静默跳过，否则步骤 2 拉杆会被步骤 6 那条误判违规。
@@ -254,6 +255,10 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 | 官方样例把「选中」绑在 **Grip** 上、扳机只做 Activate，按鼠标左键永远抓不住东西 | 致命（这就是"点了没反应"） | 运行期 `XRInputDefaults` 给双手 Select 追加 `{TriggerButton}`、给右手再追加 `<Mouse>/leftButton`，并改成 **Toggle**（点一下抓住、再点一下放开） |
 | 挂牌/工单的刚体被物理解算一路挤飞（几十米外，重开复位断言直接红） | 高 | 两个道具改成 **kinematic** 刚体（抓取时由 XR 驱动，不参与解算），并加阻尼、拉开两者间距、加宽工具架避开立柱 |
 | 工单同时挂了 XRGrabInteractable 和 XRSimpleInteractable，同一个 Collider 被两个 Interactable 抢注册 | 中 | 只保留 XRGrabInteractable，事件直接挂到它上面 |
+| 挂钩和复电按钮长在**门面上**，门一开就转到侧面正对左墙，玩家找不到（柜门挂钩） | 高 | 两者重挂到柜体右前立沿，门开门关都在视线上 |
+| 落位归一化用的是门板局部坐标，重挂到柜体后又被覆盖回门上（按钮跑到门板坐标 (0.1,0.2,0.022)） | 中 | 归一化改成柜体坐标 |
+| 对 kinematic 刚体写 velocity 会刷警告 | 低 | 加 `!isKinematic` 判断 |
+| 门在开局就打开，步骤 1 的铭牌（在门面上）变成侧对玩家 | 中 | 改为进入 step_02 才自动开门，重开回到关门 |
 | 步骤 1 文案说「拿起工单」但场景里**没有工单**，只能抓挂牌 | 高 | 生成带印字的可抓工单，`requiresWorkOrder` 进前置条件，重开自动收回 |
 | 复电按钮按世界坐标当局部坐标摆位，浮在门外 0.3 m | 高 | 修 builder，装配器再加落位归一化兜底 |
 | 结算面板挂在自己身上又 `SetActive(false)` 自己，收不到结算事件 | 高 | 改 CanvasGroup 控 alpha，物体常驻 active |
