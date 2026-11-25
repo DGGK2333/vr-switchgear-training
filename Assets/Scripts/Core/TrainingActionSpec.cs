@@ -13,7 +13,8 @@ namespace VRTraining
         Unlock,                 // 摘牌解锁
         VerifyPoint,            // 验电点确认（等价于完成步骤，单独列出来便于读日志）
         RaiseViolation,         // 直接记录一次违规（如：带电触碰柜体）
-        RaiseViolationIfLive    // 仅在带电时记录违规（安全则只打日志）——「带电操作」用这条
+        RaiseViolationIfLive,   // 仅在带电时记录违规（安全则只打日志）——「带电操作」用这条
+        PickWorkOrder           // 抓起工单（核对编号的前置）
     }
 
     /// <summary>
@@ -102,6 +103,10 @@ namespace VRTraining
                         session.ReportViolation(violationId);
                     else
                         Debug.Log("[Training] 已断电，触碰无风险。");
+                    break;
+
+                case TrainingActionKind.PickWorkOrder:
+                    session.SetWorkOrderHeld(true);
                     break;
             }
         }

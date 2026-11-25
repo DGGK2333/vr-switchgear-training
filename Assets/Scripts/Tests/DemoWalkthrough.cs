@@ -17,6 +17,7 @@ namespace VRTraining.Tests
         private TrainingSession session;
         private readonly StringBuilder log = new StringBuilder();
         private Vector3 homeTagPos;
+        private Vector3 homeOrderPos;
         private Quaternion closedDoorRot;
 
         private IEnumerator Start()
@@ -31,6 +32,8 @@ namespace VRTraining.Tests
             // 记录初始现场（用于复位断言）
             var tagGo = GameObject.Find("SafetyTag");
             homeTagPos = tagGo != null ? tagGo.transform.position : Vector3.zero;
+            var orderGo = GameObject.Find("WorkOrder");
+            homeOrderPos = orderGo != null ? orderGo.transform.position : Vector3.zero;
             var pivotGo = GameObject.Find("DoorPivot");
             closedDoorRot = pivotGo != null ? pivotGo.transform.localRotation : Quaternion.identity;
 
@@ -40,16 +43,25 @@ namespace VRTraining.Tests
             Check("autoStart 已开始训练", session.IsRunning);
             Check("起始步骤 = step_01", session.CurrentStep != null && session.CurrentStep.stepId == "step_01");
 
-            // 1 核对编号
+            // 1 核对编号：空手点铭牌 → 未核对设备编号
             Fire("NamePlate");
             yield return new WaitForSeconds(0.1f);
-            Check("点击铭牌后进入 step_02", Idx() == 1);
+            Check("没拿工单点铭牌不推进", Idx() == 0);
+            Check("没拿工单记 1 次违规", session.ViolationCount == 1);
+
+            Fire("WorkOrder");
+            yield return new WaitForSeconds(0.1f);
+            Check("工单已拿起", session.IsWorkOrderHeld);
+
+            Fire("NamePlate");
+            yield return new WaitForSeconds(0.1f);
+            Check("拿工单后点铭牌进入 step_02", Idx() == 1);
 
             // 顺序错误：未断电就挂牌（此时还停在 step_02，插入挂牌应记违规且不推进）
             Socket(true);
             yield return new WaitForSeconds(0.1f);
             Check("未断电挂牌不推进步骤", Idx() == 1);
-            Check("未断电挂牌记 1 次违规", session.ViolationCount == 1);
+            Check("未断电挂牌再记 1 次违规（累计 2）", session.ViolationCount == 2);
             Check("插槽插入后状态为上锁", session.IsLockedOut);
 
             // 摘牌 → 解锁
@@ -92,8 +104,11 @@ namespace VRTraining.Tests
             yield return new WaitForSeconds(0.2f);
             Check("复电后训练结束", !session.IsRunning);
             Check("结算报告已产生", lastReport != null);
-            Check("结算分数按扣分计算（100-10=90）", lastReport != null && lastReport.finalScore == 90);
-            Check("结算评级为优秀", lastReport != null && lastReport.rating == "优秀");
+            Check("违规扣分累计 15（-5 未核对 + -10 顺序错误）", lastReport != null && lastReport.violationPenalty == 15);
+            Check("分数 = 100 - 违规扣分 - 超时扣分",
+                lastReport != null &&
+                lastReport.finalScore == Mathf.Max(0, 100 - lastReport.violationPenalty - lastReport.timePenalty));
+            Check("评级与及格线一致", lastReport != null && lastReport.passed == (lastReport.finalScore >= 60));
             Check("结算面板已弹出", PanelAlpha() > 0.9f);
 
             // 重开 → 现场应复位 → 带电操作即时判死
@@ -103,6 +118,9 @@ namespace VRTraining.Tests
 
             var tagNow = GameObject.Find("SafetyTag").transform;
             Check("重开后挂牌回到工具架", Vector3.Distance(tagNow.position, homeTagPos) < 0.15f);
+            Check("重开后工单回到工具架",
+                Vector3.Distance(GameObject.Find("WorkOrder").transform.position, homeOrderPos) < 0.15f);
+            Check("重开后工单持有状态已清空", !session.IsWorkOrderHeld);
             Check("重开后柜门已关闭",
                 Quaternion.Angle(GameObject.Find("DoorPivot").transform.localRotation, closedDoorRot) < 2f);
             Check("重开后插槽已清空",

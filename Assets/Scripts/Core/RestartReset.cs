@@ -14,10 +14,13 @@ namespace VRTraining
         [SerializeField] private XRSocketInteractor socket;
         [SerializeField] private XRGrabInteractable safetyTag;
         [SerializeField] private DoorController door;
+        [SerializeField] private Transform workOrder;
 
         private Vector3 homePos;
         private Quaternion homeRot;
         private Rigidbody tagBody;
+        private Vector3 orderHomePos;
+        private Quaternion orderHomeRot;
 
         private void Awake()
         {
@@ -28,6 +31,12 @@ namespace VRTraining
                 tagBody = safetyTag.GetComponent<Rigidbody>();
                 homePos = safetyTag.transform.position;
                 homeRot = safetyTag.transform.rotation;
+            }
+
+            if (workOrder != null)
+            {
+                orderHomePos = workOrder.position;
+                orderHomeRot = workOrder.rotation;
             }
         }
 
@@ -62,16 +71,29 @@ namespace VRTraining
                     tagBody.angularVelocity = Vector3.zero;
                 }
             }
+
+            if (workOrder != null)
+            {
+                workOrder.SetPositionAndRotation(orderHomePos, orderHomeRot);
+
+                var orderBody = workOrder.GetComponent<Rigidbody>();
+                if (orderBody != null)
+                {
+                    orderBody.velocity = Vector3.zero;
+                    orderBody.angularVelocity = Vector3.zero;
+                }
+            }
         }
 
         /// <summary>装配用（Editor 构建脚本调用）</summary>
         public void Configure(TrainingSession s, XRSocketInteractor hook,
-            XRGrabInteractable tagInteractable, DoorController doorCtrl)
+            XRGrabInteractable tagInteractable, DoorController doorCtrl, Transform order)
         {
             session = s;
             socket = hook;
             safetyTag = tagInteractable;
             door = doorCtrl;
+            workOrder = order;
         }
     }
 }

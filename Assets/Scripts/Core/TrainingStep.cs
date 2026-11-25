@@ -26,6 +26,9 @@ namespace VRTraining
         [Tooltip("要求已挂牌上锁")]
         public bool requiresLockout = false;
 
+        [Tooltip("要求手上已拿工作票/工单（核对编号类步骤用）")]
+        public bool requiresWorkOrder = false;
+
         [Tooltip("前置条件不满足时触发的违规 ID（需与 ViolationDefinition.violationId 对应）")]
         public string missingPrereqViolationId = "v_wrong_step";
 

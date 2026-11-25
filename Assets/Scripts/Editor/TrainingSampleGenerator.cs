@@ -36,6 +36,8 @@ namespace VRTraining.EditorTools
             var s1 = CreateStep("step_01", "核对设备编号",
                 "拿起工单，用射线点击柜门上的设备铭牌，核对编号与工单一致。",
                 "已确认作业对象", false, false, vMissingCheck.violationId);
+            s1.requiresWorkOrder = true;             // 不拿工单点铭牌 = 未核对设备编号
+            EditorUtility.SetDirty(s1);
 
             var s2 = CreateStep("step_02", "断开断路器",
                 "拉开柜内主断路器，确认指示灯熄灭。",

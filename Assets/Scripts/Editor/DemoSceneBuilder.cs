@@ -48,9 +48,13 @@ namespace VRTraining.EditorTools
             BuildEnvironment();
             RebuildUI(cam, font, session);
             WireInteractions(cabinet, session);
+            BuildWorkOrder(cabinet, session, font);
+            BuildNamePlateLabel(cabinet.transform.Find("DoorPivot/NamePlate"), font);
             WireVisuals(cabinet, session);
             WireHighlighting(session, cabinet);
+            WireRestartReset(session, cabinet);
             ConfigureXRUI(cam);
+            XRInputBinder.Bind();
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
@@ -103,6 +107,7 @@ namespace VRTraining.EditorTools
 
             EnsureVerifyPoints();
             EnsureInstantFailPenalty();
+            EnsureWorkOrderPrereq();
             return session;
         }
 
@@ -127,6 +132,18 @@ namespace VRTraining.EditorTools
 
             v.penalty = 100;
             EditorUtility.SetDirty(v);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>步骤 1 必须先拿工单再核对铭牌，否则「拿起工单」只是一句空话。</summary>
+        private static void EnsureWorkOrderPrereq()
+        {
+            var step = AssetDatabase.LoadAssetAtPath<TrainingStep>(
+                "Assets/TrainingData/Sample/Step_step_01_核对设备编号.asset");
+            if (step == null || step.requiresWorkOrder) return;
+
+            step.requiresWorkOrder = true;
+            EditorUtility.SetDirty(step);
             AssetDatabase.SaveAssets();
         }
 
@@ -371,6 +388,12 @@ namespace VRTraining.EditorTools
 
             // 交互目标的世界尺寸都很小（验电点才 3 cm），VR 里射线很难打中，放大碰撞体
             GrowCollider(pivot.Find("NamePlate"), 1.6f);
+            var plateBox = pivot.Find("NamePlate");
+            if (plateBox != null)
+            {
+                var bc = plateBox.GetComponent<BoxCollider>();
+                if (bc != null) bc.size = new Vector3(bc.size.x, bc.size.y, 4f);   // 铭牌也是 6 mm 薄板
+            }
             GrowCollider(interior.Find("Breaker_Lever"), 2.0f);
             GrowCollider(pivot.Find("Door_Handle"), 1.8f);
             GrowCollider(pivot.Find("RecloseButton"), 2.0f);
@@ -489,14 +512,108 @@ namespace VRTraining.EditorTools
                 if (dc == null) dc = handle.gameObject.AddComponent<DoorController>();
                 dc.Configure(pivot);
             }
+        }
 
-            // 重新训练时复位物理现场（关门、收回挂牌）
+        // ---------- 工作票（工单）----------
+
+        /// <summary>
+        /// 步骤 1 要求先拿起工单再核对编号。原来文案里写了「拿起工单」但场景里根本没有这个物体。
+        /// 工单是可抓的纸片，放在工具架上，带印字；抓起即置 IsWorkOrderHeld。
+        /// </summary>
+        private static void BuildWorkOrder(GameObject cabinet, TrainingSession session, Font font)
+        {
+            var old = cabinet.transform.Find("WorkOrder");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            var paper = Box("WorkOrder", cabinet.transform, new Vector3(1.05f, 1.005f, 0.40f),
+                new Vector3(0.15f, 0.21f, 0.004f), Mat("Mat_WorkOrder", new Color(0.96f, 0.96f, 0.94f)));
+            paper.transform.localRotation = Quaternion.Euler(0f, 15f, 0f);
+
+            // 印字（World Space，跟着纸片一起动）
+            var canvas = new GameObject("Label", typeof(RectTransform), typeof(Canvas));
+            canvas.layer = 5;
+            var crt = (RectTransform)canvas.transform;
+            var canvasComp = canvas.GetComponent<Canvas>();
+            canvasComp.renderMode = RenderMode.WorldSpace;
+            var camera = Camera.main != null ? Camera.main : Object.FindObjectOfType<Camera>();
+            canvasComp.worldCamera = camera;
+
+            crt.SetParent(paper.transform, false);
+            crt.localPosition = new Vector3(0f, 0f, 0.0026f);
+            crt.localRotation = Quaternion.identity;
+            crt.localScale = Vector3.one * 0.0005f;
+            crt.sizeDelta = new Vector2(300f, 420f);
+
+            var dark = new Color(0.12f, 0.12f, 0.14f);
+            Txt("t", crt, font, 42, TextAnchor.UpperCenter, dark,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -14f), new Vector2(280f, 60f)).text = "工作票";
+
+            Txt("n", crt, font, 44, TextAnchor.UpperCenter, dark,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -96f), new Vector2(280f, 64f)).text = "GGD-01";
+
+            Txt("b", crt, font, 26, TextAnchor.UpperLeft, dark,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -180f), new Vector2(240f, 150f)).text =
+                "作业：1 号柜停送电\n班组：____\n许可人：____";
+
+            var rb = paper.AddComponent<Rigidbody>();
+            rb.useGravity = false;
+            rb.isKinematic = false;
+
+            // 纸片只有 4 mm 厚，碰撞体按局部 z 加厚到 2 cm，否则近手抓基本抓不住
+            var paperBox = paper.GetComponent<BoxCollider>();
+            if (paperBox != null) paperBox.size = new Vector3(1.2f, 1.05f, 6f);
+
+            var grab = paper.AddComponent<XRGrabInteractable>();
+            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grab.throwOnDetach = false;
+            grab.attachEaseInTime = 0.12f;
+
+            Select(paper, session, false, Spec(TrainingActionKind.PickWorkOrder, null, null, null, true));
+        }
+
+        /// <summary>铭牌上打设备编号，否则「核对编号」没有可核对的东西。</summary>
+        private static void BuildNamePlateLabel(Transform plate, Font font)
+        {
+            if (plate == null) return;
+
+            var old = plate.Find("Label");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            var canvas = new GameObject("Label", typeof(RectTransform), typeof(Canvas));
+            canvas.layer = 5;
+            var crt = (RectTransform)canvas.transform;
+            var canvasComp = canvas.GetComponent<Canvas>();
+            canvasComp.renderMode = RenderMode.WorldSpace;
+            var camera = Camera.main != null ? Camera.main : Object.FindObjectOfType<Camera>();
+            canvasComp.worldCamera = camera;
+
+            crt.SetParent(plate, false);
+            crt.localPosition = new Vector3(0f, 0f, 0.0035f);
+            crt.localRotation = Quaternion.identity;
+            crt.localScale = Vector3.one * 0.001f;
+            crt.sizeDelta = new Vector2(180f, 100f);
+
+            Txt("n", crt, font, 44, TextAnchor.MiddleCenter, new Color(0.10f, 0.10f, 0.12f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).text = "GGD-01";
+        }
+
+        private static void WireRestartReset(TrainingSession session, GameObject cabinet)        {
+            var hook = cabinet.transform.Find("DoorPivot/TagHook");
+            var tag = cabinet.transform.Find("SafetyTag");
+            var order = cabinet.transform.Find("WorkOrder");
+            var handle = cabinet.transform.Find("DoorPivot/Door_Handle");
+
             var rr = session.GetComponent<RestartReset>();
             if (rr == null) rr = session.gameObject.AddComponent<RestartReset>();
+
             rr.Configure(session,
                 hook != null ? hook.GetComponent<XRSocketInteractor>() : null,
                 tag != null ? tag.GetComponent<XRGrabInteractable>() : null,
-                handle != null ? handle.GetComponent<DoorController>() : null);
+                handle != null ? handle.GetComponent<DoorController>() : null,
+                order);
         }
 
         private static void WireVisuals(GameObject cabinet, TrainingSession session)
@@ -536,6 +653,7 @@ namespace VRTraining.EditorTools
             }
 
             Add("step_01", pivot.Find("NamePlate"));
+            Add("step_01", cabinet.transform.Find("WorkOrder"));
             Add("step_02", interior.Find("Breaker_Lever"));
             Add("step_03", pivot.Find("TagHook"));
             Add("step_03", tag);

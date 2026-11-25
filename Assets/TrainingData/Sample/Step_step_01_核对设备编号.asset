@@ -17,5 +17,7 @@ MonoBehaviour:
   instruction: "\u62FF\u8D77\u5DE5\u5355\uFF0C\u7528\u5C04\u7EBF\u70B9\u51FB\u67DC\u95E8\u4E0A\u7684\u8BBE\u5907\u94ED\u724C\uFF0C\u6838\u5BF9\u7F16\u53F7\u4E0E\u5DE5\u5355\u4E00\u81F4\u3002"
   requiresPowerOff: 0
   requiresLockout: 0
+  requiresWorkOrder: 1
   missingPrereqViolationId: v_missing_check
+  requiredVerifyPoints: 0
   completeHint: "\u5DF2\u786E\u8BA4\u4F5C\u4E1A\u5BF9\u8C61"

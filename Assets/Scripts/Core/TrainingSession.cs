@@ -40,6 +40,7 @@ namespace VRTraining
         public bool IsRunning => isRunning;
         public bool IsPowerOff { get; private set; }
         public bool IsLockedOut { get; private set; }
+        public bool IsWorkOrderHeld { get; private set; }
         public float ElapsedSeconds => isRunning ? Time.time - startTime : lastDuration;
         public int ViolationCount => records.Count;
         public IReadOnlyList<ViolationRecord> Records => records;
@@ -83,6 +84,7 @@ namespace VRTraining
             currentIndex = -1;
             IsPowerOff = false;
             IsLockedOut = false;
+            IsWorkOrderHeld = false;
             lastDuration = 0f;
             startTime = Time.time;
             isRunning = true;
@@ -135,6 +137,12 @@ namespace VRTraining
 
             var step = CurrentStep;
             if (step == null) return;
+
+            if (step.requiresWorkOrder && !IsWorkOrderHeld)
+            {
+                ReportViolation(step.missingPrereqViolationId, step);
+                return;
+            }
 
             if (step.requiresPowerOff && !IsPowerOff)
             {
@@ -210,6 +218,15 @@ namespace VRTraining
 
             if (verifiedPoints.Count >= step.requiredVerifyPoints)
                 CompleteCurrentStep();
+        }
+
+        /// <summary>手上是否有工单。抓起工单记为 true，放下不重置（核对过的工单一直算拿着）。</summary>
+        public void SetWorkOrderHeld(bool value)
+        {
+            if (!isRunning || IsWorkOrderHeld == value) return;
+
+            IsWorkOrderHeld = value;
+            Debug.Log($"[Training] 工单 → {(value ? "已拿起" : "已放下")}");
         }
 
         /// <summary>记录一次违规。instantFail 的违规会直接结束训练。</summary>
