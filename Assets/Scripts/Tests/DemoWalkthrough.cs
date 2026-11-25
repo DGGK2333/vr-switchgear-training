@@ -145,6 +145,24 @@ namespace VRTraining.Tests
                 GameObject.Find("TagHook").GetComponent<UnityEngine.XR.Interaction.Toolkit.XRSocketInteractor>()
                     .interactablesSelected.Count == 0);
 
+            // 用户实测到的场景：牌子真插在挂钩里（插槽自己选中），然后重开
+            yield return new WaitForSeconds(0.7f);   // 等复位压位窗口结束，否则测试自己放上去的牌子会被拽回货架
+            var hookGo = GameObject.Find("TagHook");
+            var socketReal = hookGo.GetComponent<UnityEngine.XR.Interaction.Toolkit.XRSocketInteractor>();
+            GameObject.Find("SafetyTag").transform.position = hookGo.transform.position + hookGo.transform.forward * 0.01f;
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(0.5f);
+            Check("牌子被插槽吸住", socketReal.interactablesSelected.Count > 0);
+
+            session.Restart();
+            yield return new WaitForSeconds(0.4f);
+            Check("重开后插槽已踢空", socketReal.interactablesSelected.Count == 0);
+            Check("重开后挂牌不在挂钩上",
+                Vector3.Distance(GameObject.Find("SafetyTag").transform.position, hookGo.transform.position) > 0.3f);
+            Check("重开后没有因插槽误记 -10", session.ViolationCount == 0);
+            Check("重开后挂牌仍在工具架",
+                Vector3.Distance(GameObject.Find("SafetyTag").transform.position, homeTagPos) < 0.2f);
+
             Fire("Busbar_1");
             yield return new WaitForSeconds(0.2f);
             Check("带电触碰铜排 → 立即结束", !session.IsRunning);
@@ -203,6 +221,8 @@ namespace VRTraining.Tests
             if (ok) passed++;
             else failed++;
             log.Append(ok ? "  PASS  " : "  FAIL  ").Append(label).AppendLine();
+            if (ok) Debug.Log($"[TEST] PASS {label}");
+            else Debug.LogWarning($"[TEST] FAIL {label}");
         }
 
         private void Fail(string msg) => Check(msg, false);

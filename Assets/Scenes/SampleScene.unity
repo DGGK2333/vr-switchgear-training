@@ -7891,6 +7891,7 @@ MonoBehaviour:
   safetyTag: {fileID: 233730871}
   door: {fileID: 1794898590}
   workOrder: {fileID: 1490205747}
+  holdSeconds: 0.6
 --- !u!1 &1658121139
 GameObject:
   m_ObjectHideFlags: 0

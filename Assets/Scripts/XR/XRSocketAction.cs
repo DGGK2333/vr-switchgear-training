@@ -27,6 +27,11 @@ namespace VRTraining
         [Tooltip("只接受指定名字的物体（留空表示任意物体）")]
         [SerializeField] private string requiredObjectName = "";
 
+        private float suppressUntil;
+
+        /// <summary>在这段时间内忽略插入事件：重开复位时插槽可能自己把牌子吸回去，会误判步骤</summary>
+        public void Suppress(float seconds) => suppressUntil = Time.time + seconds;
+
         private void Awake()
         {
             if (session == null) session = FindObjectOfType<TrainingSession>();
@@ -53,6 +58,7 @@ namespace VRTraining
 
         private void OnSocketEntered(SelectEnterEventArgs args)
         {
+            if (Time.time < suppressUntil) return;   // 复位窗口内的自动吸附不算玩家操作
             if (!IsRequired(args)) return;
             SimulateEnter(null);
         }
