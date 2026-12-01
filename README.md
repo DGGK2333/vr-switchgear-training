@@ -317,10 +317,15 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 ```
 
 现状：`Builds/Win64/Demo.exe`，整包 **113.6 MB**（UnityPlayer.dll 30 MB + Managed 29 MB + 场景/资源数据 74 MB，
-含 14 条音效与 14 张贴图），构建 0 error 0 warning，实机启动后 Player.log 无异常。已有构建包已包含视听增强那一层。
+含 14 条音效与 14 张贴图），clean build **0 error 0 warning**，实机启动 Player.log 无异常。
+
+发布包已压成 zip 挂在 Release 上（36 MB，解压双击 `Demo.exe` 即玩）：
+<https://github.com/DGGK2333/vr-switchgear-training/releases/latest>
+
+`Builds/` 与 `*.zip` 都在 `.gitignore` 里，仓库只存源码；要重新出包就是上面那条菜单 / MCP 命令。
 
 包里保留了 `XR Device Simulator`，所以没头显也能用同一套键鼠操作（`Space` 接管右手、`G`/鼠标左键抓取）。
-若要给别人演示，`Builds/` 已被 `.gitignore` 排除，单独拷这个目录即可。
+线下演示直接拷 `Builds/Win64` 整个目录；线上发上面那条 Release 链接。
 
 ---
 
