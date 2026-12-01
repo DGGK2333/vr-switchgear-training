@@ -22,6 +22,11 @@ namespace VRTraining
         [SerializeField] private float highlightIntensity = 2.5f;
         [SerializeField] private Color normalColor = Color.black;
 
+        [Header("呼吸（静态高亮看久了会发闷，轻微脉动更抓眼睛）")]
+        [SerializeField] private bool pulse = true;
+        [SerializeField] private float pulseSpeed = 2.2f;
+        [Range(0f, 0.8f)] [SerializeField] private float pulseDepth = 0.28f;
+
         private MaterialPropertyBlock block;
         private int propertyId;
         private bool isOn;
@@ -61,12 +66,24 @@ namespace VRTraining
 
         public void Toggle() => SetHighlight(!isOn);
 
+        private void Update()
+        {
+            if (!isOn || !pulse || target == null) return;
+
+            float wave = 1f + pulseDepth * Mathf.Sin(Time.time * pulseSpeed);
+            WriteColor(highlightColor * (highlightIntensity * wave));
+        }
+
         private void ApplyHighlight(bool on)
         {
             if (target == null) return;
+            WriteColor(on ? highlightColor * highlightIntensity : normalColor);
+        }
 
+        private void WriteColor(Color color)
+        {
             target.GetPropertyBlock(block);
-            block.SetColor(propertyId, on ? highlightColor * highlightIntensity : normalColor);
+            block.SetColor(propertyId, color);
             target.SetPropertyBlock(block);
         }
 

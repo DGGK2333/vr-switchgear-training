@@ -53,6 +53,11 @@ namespace VRTraining.EditorTools
             WireVisuals(cabinet, session);
             WireHighlighting(session, cabinet);
             WireRestartReset(session, cabinet);
+
+            // 光影 / 材质 / 音效：必须在所有物件和组件接线完成之后跑
+            // （CabinetVisuals 已存在，才能把指示灯辉光接上去）
+            LookDevBuilder.Apply(true);
+
             ConfigureXRUI(cam);
             XRInputBinder.Bind();
 

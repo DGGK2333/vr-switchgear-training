@@ -56,6 +56,10 @@ namespace VRTraining
         private void OnSelect(SelectEnterEventArgs args)
         {
             isOpen = !isOpen;
+
+            TrainingAudio.Play(isOpen ? SfxCue.DoorOpen : SfxCue.DoorClose,
+                pivot != null ? pivot.position : transform.position);
+            XRHaptics.Pulse(args.interactorObject, 0.30f, 0.06f);
         }
 
         private void Update()

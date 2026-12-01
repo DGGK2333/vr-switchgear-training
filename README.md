@@ -1,10 +1,15 @@
 # VR 配电柜停送电安全操作实训系统
 
-面试作品集 Demo。**当前状态：可运行，6 步流程全通，自动化自检 32/32 通过。**
+面试作品集 Demo。**当前状态：可运行，6 步流程全通，自动化自检 42/42 通过；含程序化音效 / 光影 / 材质一层。**
 
 Unity **2022.3.62f3c1**（内置渲染管线）· XR Interaction Toolkit **2.6.5** · ProBuilder · 无头显（XR Device Simulator）
 
-工程位置：`C:\Users\Administrator\配电柜`　场景：`Assets/Scenes/SampleScene.unity`
+仓库：<https://github.com/DGGK2333/vr-switchgear-training>
+
+**不想装 Unity？** 直接下 Windows 整包，解压双击 `Demo.exe`：
+<https://github.com/DGGK2333/vr-switchgear-training/releases/latest>
+
+场景：`Assets/Scenes/SampleScene.unity`
 
 ![HUD 与柜体](Screenshots/01_step1_hud.png)
 ![柜内元件（开门后）](Screenshots/03_interior.png)
@@ -33,7 +38,10 @@ Unity **2022.3.62f3c1**（内置渲染管线）· XR Interaction Toolkit **2.6.5
 | 结算面板 | Canvas 下半区，CanvasGroup 控显隐，`R` 键或射线点按钮重开 |
 | 交互 | 工单 / 铭牌 / 拨杆 / 挂钩插槽 / 3 个验电点 / 检查目标 / 复电按钮 / 门把手 全部挂好并接线 |
 | 输入 | 双手射线、扳机、头显位姿全部绑到 `XRI Default Input Actions`（原来全是空绑定） |
-| 视觉反馈 | 当前步骤目标高亮（共享材质 + PropertyBlock，不掉批次）；拨杆随分合闸转动；带电绿灯 / 分闸红灯 |
+| 视觉反馈 | 当前步骤目标高亮（共享材质 + PropertyBlock，不掉批次，带呼吸脉动）；拨杆随分合闸转动；带电绿灯 / 分闸红灯 + 辉光贴片 |
+| 光影 | 吊顶 ×2（灯壳 + 发光扩散板 + 带 cookie 的聚光灯，柜顶那盏带软阴影）、前后冷暖双光、实时反射探针、接触阴影贴片、黄黑警示带 |
+| 材质 | 14 张程序化贴图（喷塑橘皮法线 / 拉丝金属 / 铜排氧化 / 水泥孔隙 / 墙面 / 警示条）按"料"套到 17 个材质，金属度与光滑度分层 |
+| 声音 | 14 条程序化合成音效 + 事件驱动的音频导演 + 手柄震动（详见第十二节） |
 | 复位 | 重新开始时自动关门、收牌、收工单、清槽、清速度 |
 | 训练系统 | TrainingSession + 6 步骤 + 5 违规 已绑定 |
 
@@ -97,7 +105,9 @@ Assets/
 ├── Scenes/SampleScene.unity           # 全部内容都在这一场景里
 ├── TrainingData/
 │   ├── Sample/                        # 6 步骤 + 5 违规 + 1 流程（ScriptableObject）
-│   ├── Materials/                     # 白模/环境/工作票材质
+│   ├── Materials/                     # 白模/环境/工作票材质（已套贴图）
+│   ├── Textures/                      # 14 张程序化贴图（法线/水泥/拉丝/警示条/光晕/cookie）
+│   ├── Audio/                         # 14 条程序化合成音效（WAV，无外部素材依赖）
 │   └── Fonts/simhei.ttf               # UI 中文字体（从系统复制进来）
 └── Scripts/
     ├── Core/                          # 不依赖 XR 包
@@ -111,8 +121,12 @@ Assets/
     │   ├── ResultPanel.cs             # 结算面板
     │   ├── Highlightable.cs           # 单物体高亮（MaterialPropertyBlock）
     │   ├── StepHighlighter.cs         # 步骤 → 高亮目标 的路由
-    │   ├── CabinetVisuals.cs          # 拨杆角度 + 指示灯
-    │   └── RestartReset.cs            # 重开时复位物理现场（门/牌/工单/插槽）
+    │   ├── CabinetVisuals.cs          # 拨杆角度 + 指示灯 + 灯光辉光
+    │   ├── RestartReset.cs            # 重开时复位物理现场（门/牌/工单/插槽）
+    │   └── ReflectionProbeRefresh.cs  # 实时反射探针的显式刷新（ViaScripting 必须自己刷）
+    ├── Audio/                         # 声音层，不依赖 XR
+    │   ├── TrainingAudio.cs           # 音频导演：订阅会话事件 + AudioSource 池 + 3D/2D 混播
+    │   └── XRHaptics.cs               # 手柄震动（选中/插槽/电源/判死）
     ├── XR/                            # 唯一依赖 XR ITK 的一层
     │   ├── XRSelectAction.cs          # 选中/抓取 → 训练事件
     │   ├── XRSocketAction.cs          # 插槽插入/取出 → 训练事件（摘牌自动解锁）
@@ -123,7 +137,11 @@ Assets/
     │   ├── CabinetBuilder.cs          # 生成配电柜白模（壳体 + 内部布置）
     │   ├── InteractionPropsBuilder.cs # 补充挂牌/验电点/复电按钮
     │   ├── TrainingSampleGenerator.cs # 生成示例资产
-    │   └── TrainingProcedureValidator.cs # 资产校验
+    │   ├── TrainingProcedureValidator.cs # 资产校验
+    │   ├── AudioBankBuilder.cs        # 程序化合成 14 条音效 → WAV（可重出，参数可调）
+    │   ├── TextureFactory.cs          # 程序化生成 14 张贴图 → PNG（无缝平铺）
+    │   ├── LookDevBuilder.cs          # 光影 / 材质 / 音效 一键增强（幂等）
+    │   └── SceneCapture.cs            # 一键出图（RenderTexture 渲染，不依赖 Game 视图）
     └── Tests/DemoWalkthrough.cs       # 无头显自检：走完 6 步 + 违规分支 + 复位
 ```
 
@@ -211,6 +229,9 @@ Breaker_Lever / TestPoint_1 / InspectionTarget / NamePlate /
 TagHook / RecloseButton / Busbar_1 / SafetyTag / Door_Handle   全部 OK
 ```
 
+视听增强加了门板压筋、百叶、螺钉、柜内线槽等装饰件后，重新实测 **11 个目标**（补 TestPoint_2/3）
+仍然逐一命中——装饰件一律不带碰撞体，不会抢射线。
+
 ---
 
 ## 五、接线表（装配器已按此写好，手动改场景时对照）
@@ -295,8 +316,8 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 或 MCP: manage_build build target=windows64 output_path=Builds/Win64/Demo.exe
 ```
 
-现状：`Builds/Win64/Demo.exe`，整包 **110 MB**（UnityPlayer.dll 31 MB + Managed 29 MB + 场景 9.6 MB），
-构建 0 error 0 warning，实机启动后 Player.log 无异常。
+现状：`Builds/Win64/Demo.exe`，整包 **113.6 MB**（UnityPlayer.dll 30 MB + Managed 29 MB + 场景/资源数据 74 MB，
+含 14 条音效与 14 张贴图），构建 0 error 0 warning，实机启动后 Player.log 无异常。已有构建包已包含视听增强那一层。
 
 包里保留了 `XR Device Simulator`，所以没头显也能用同一套键鼠操作（`Space` 接管右手、`G`/鼠标左键抓取）。
 若要给别人演示，`Builds/` 已被 `.gitignore` 排除，单独拷这个目录即可。
@@ -305,15 +326,18 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 
 ## 九、还能往哪优化（尚未做）
 
-1. 录音：挂牌「咔」、拨杆「啪」、错误提示音，成本低、观感提升最大
+1. ~~录音：挂牌「咔」、拨杆「啪」、错误提示音~~ → 已完成，见第十二节（改为**程序化合成**，无需外部素材）
 2. 验电笔做成可抓物体（现在验电是空手点测试点，文案里却说抓笔）
 3. `Core` / `XR` / `Editor` / `Tests` 拆 asmdef，别每次改脚本都整工程重编译
 4. `Tests/DemoWalkthrough` 用 `#if UNITY_EDITOR` 包起来，别进玩家构建
 5. HUD 从"头盔贴纸"改为带阻尼的 lazy-follow
 6. Legacy `Text` 换 TMP（需先生成中文字体图集）
 7. 同一步连续误触同一物体每次都扣分，可做时间窗去重
-8. 没有烘焙 GI / AO / 后处理；标静态后可以直接 Bake
-9. 柜体倒角 + 通风百叶 + 铭牌贴图，见 [配电柜建模参考.md](配电柜建模参考.md)
+8. 后处理（Bloom / AO / 色调映射）仍未接：内置管线要装 Post Processing v2，或迁 URP。
+   现在用**辉光贴片 + 接触阴影贴片 + 实时反射**替代，视觉够用但不如真后处理
+9. 烘焙 GI 没做：运行时生成的网格没有 lightmap UV2。要 Bake 得先给程序化几何生成 UV2。
+   拍照级效果还得靠 [配电柜建模参考.md](配电柜建模参考.md) 里的倒角与真实模型
+10. 音效是"程序化拟音"，能听但不是实录。要更真就换成录音/素材库，`AudioBankBuilder` 换掉即可，接线不动
 
 ---
 
@@ -323,8 +347,9 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 > · 基于 **XR Interaction Toolkit** 实现射线拾取、手柄抓取、Socket 装配三类交互，覆盖工单核对、断路器分合闸、挂牌上锁、三相逐点验电、设备检查与复电全流程
 > · 设计**配置化训练框架**：以 **ScriptableObject** 描述步骤、前置条件、验电点数与评分规则，新增设备或流程**无需修改代码**
 > · 实现 **5 类违规判定**，支持带电操作**即时判死**与扣分结算，输出用时、违规明细、评级报告
-> · 编写**编辑器一键装配工具链**（白模 / 交互物件 / 场景装配 / 输入绑定 / 资产校验），把搭建变成可复现的一步操作
-> · 在**无头显条件**下用 **XR Device Simulator** 开发，写**无头自检脚本**走完 6 步（32 项断言全绿）验证状态机、违规分支与现场复位
+> · 编写**编辑器一键装配工具链**（白模 / 交互物件 / 场景装配 / 输入绑定 / 资产校验 / 光影材质音效），把搭建变成可复现的一步操作
+> · 用 **代码程序化合成音效与贴图**（14 条 WAV + 14 张 PNG）：无外部素材依赖、可参数化重出，配合事件驱动的音频导演与手柄震动补齐多模态反馈
+> · 在**无头显条件**下用 **XR Device Simulator** 开发，写**无头自检脚本**走完 6 步（42 项断言全绿）验证状态机、违规分支与现场复位
 > · 审查中修掉 15 项缺陷，含柜体实心导致射线进不去、XR 输入全空绑定导致按键无响应
 
 ⚠️ 别写「真机验证」「72 FPS」——没有头显，写了面试官会让你当场演示。
@@ -346,3 +371,96 @@ StepCompleted?.Invoke(step, currentIndex); AdvanceTo(currentIndex + 1);
 | 重开后交互点没反应 | `onlyOnce` 标记没复位 | 订阅 `session.Started` 自动复位 |
 | Console 报 `找不到 XRBaseInteractable` | 装成 XR ITK 3.x（要 Unity 6） | 锁 2.6.5 |
 | 场景丢了 | —— | 删掉 `DistributionCabinet` 后重新执行一键装配即可全量重建 |
+| 一点声音都没有 | `AudioDirector` 被删 / `TrainingAudio` 没拿到 clip | 执行 **VR Training → 应用光影·材质·音效增强**；或 **生成音效资源** 后重装 |
+| 金属/铜排发闷、发黑 | 实时反射探针没刷（编辑模式下不自动渲染） | 运行时由 `ReflectionProbeRefresh` 刷；编辑模式出图用 **截图** 菜单（会先刷探针） |
+| 画面偏暗 / 过曝 | 没有后处理与自动曝光，全靠灯的强度 | 调 `LookDevBuilder.TweakLightsAndQuality()` 里的强度与三层环境色，重跑一次 |
+| 觉得音效太吵 | 提示音要走 2D、事件音走 3D | `TrainingAudio.bank` 每条的 `spatialBlend` 与 `volume` 可直接在 Inspector 改 |
+
+---
+
+## 十二、视听增强（音效 / 光影 / 材质）
+
+原来的状态：**0 个 AudioSource、0 个反射探针、17 个纯色 Standard 材质、两盏灯、只有两面墙**。
+白模能跑流程，但"一眼像 demo"。这一层把三件事补上，全部**幂等可重跑**。
+
+一键入口：**VR Training → 应用光影·材质·音效增强**（`一键装配 Demo 场景` 末尾也会自动调用，
+所以整场景重建不会丢这些内容）。细分菜单：生成音效资源 / 生成材质贴图 / 截图：README 三连图。
+
+### 12.1 音效：14 条，代码合成，没有一条外部素材
+
+`AudioBankBuilder` 直接写 44.1 kHz / 16-bit PCM WAV，固定种子、结果可复现。分层合成：
+
+| 音效 | 合成方式 |
+|---|---|
+| 拉闸 `Breaker_Off` | 98→48 Hz 扫频闷响（机构弹簧）+ 1.8 kHz 带通噪声脉冲（触头撞击）+ 1.6/2.5/3.9 kHz 非谐波余振（金属）+ 三段 5 kHz 以上窄脉冲（电弧） |
+| 合闸 `Breaker_On` | 同上但去掉闷响、余振更短 |
+| 开关门 `Door_Open/Close` | 520–2100 Hz 带通噪声 × 12.5 Hz 与 37 Hz 粗糙度调制（铰链摩擦）+ 132 Hz 低吟；关门另加锁舌双响 |
+| 挂牌/摘牌 | 3.2 kHz 以上噪声脉冲 + 3.1/4.4 kHz 薄片余振 |
+| 验电蜂鸣 | 1046 Hz 正弦 + 22% 二次谐波，tanh 轻过载，10 ms 起音 |
+| 步骤完成 / 训练结束 | C5-E5-G5 / E5-G5-C6 铃音（基频 + 2.01× + 3.02×，指数衰减） |
+| 违规 / 严重违规 | 116/155/58 Hz 锯齿 + 6.5 Hz 门控 + 带通噪声脏化；严重违规是 900→430 Hz 下行方波警报两遍 |
+| 车间底噪 `Ambient_Hum` | 50/100/150/250/350 Hz 整数周期正弦 + 周期化房间噪声，**4.000 s 严格无缝** |
+
+两个容易踩的点，都用测量验证过：
+
+- **循环接缝**：只把尾部淡进开头不行（环回点两侧仍无相关性，会"咔"一声）。
+  改成把多生成的 400 ms 尾巴按 `(1-k, k)` 填进开头，接缝跳变 0.0811 → **0.0045**（峰值的 0.5%）。
+- **响度**：只按峰值归一，撞击类（能量集中在几毫秒）会比持续音小 30 dB，一个听不见一个炸耳朵。
+  改成按"最响 20 ms 窗口的 RMS"归一到每条的目标响度，再峰值限幅到 0.92，实测各条落在 -26…-13 dBFS 的设计区间内。
+
+运行时由 `TrainingAudio` 统一发声：订阅 `Started / PowerChanged / LockoutChanged / StepCompleted /
+ViolationRaised / VerifiedPointsChanged / Finished`，8 个 `AudioSource` 池轮转，事件音 3D（按距离衰减）、
+提示音混 2D。交互组件不持有 clip，只调 `TrainingAudio.Play(SfxCue.Xxx, 位置)`，换音效不碰代码。
+手柄震动：选中/插槽/电源切换/判死分别给了不同强度（`XRHaptics`，`SendHapticImpulse`）。
+
+### 12.2 光影：从"两盏灯"到有反弹关系的房间
+
+- **补全房间**：吊顶 + 右墙 + 玩家背后的前墙 + 墙上线槽/接线盒/桥架。原来只有地板和两面墙，转头就能看到虚空
+- **吊顶灯 ×2**：灯壳 + 发光扩散板 + 带 cookie 的聚光灯。柜顶那盏开软阴影作为主影，另一盏只做填充
+- **冷暖分离**：主光从玩家后上方 0.9 强度、暖白色；补光是 6 m 半径的冷蓝点光；环境光分天空/赤道/地面三层喂不同朝向的面
+- **围合面不投影**：定向光是无限远的，吊顶一挡就把整个房间罩进阴影。真实明暗交给带阴影的聚光灯，墙体只当反光和构图
+- **实时反射探针**（128，Realtime + ViaScripting）：没有它，`Metallic` 只是在算一个死黑环境，拉丝和铜排全发闷。
+  编辑模式下 Unity 不会自动刷，`ReflectionProbeRefresh` 显式 `RenderProbe()` 几次
+- **辉光贴片**：内置管线没有 Bloom，用加法混合的径向贴片顶替指示灯/按钮/灯管的柔光；断电时绿灯的辉光是真灭的
+- **接触阴影贴片**：没有 SSAO 时，"物体压在地上"全靠这一笔
+- 顺手收短阴影距离（150 → 22 m）、2 级级联、VeryHigh 分辨率——小场景不用把分辨率浪费在看不见的地方
+
+### 12.3 材质：14 张程序化贴图，按"料"而不是"色"分配
+
+`TextureFactory` 在环面上采样值噪声，所以全部**无缝平铺**。生成的是中性灰图，颜色仍由 `_Color` 决定，一套贴图复用到所有表面。
+
+| 料 | 贴图 | 金属度 / 光滑度 |
+|---|---|---|
+| 喷塑钢板（柜体/柜门/安装板） | 橘皮法线（12 周期 fBm 转法线）+ 极淡色差铝粉颗粒 | 0.16–0.35 / 0.30–0.34 |
+| 镀锌钢（底座/铰链/把手/挂钩） | 拉丝（U 慢 V 快各向异性）+ 刷痕法线 | 0.85 / 0.55 |
+| 铜排 | 拉丝 + 氧化斑块 + 铜绿点 | 1.00 / 0.45 |
+| 深色工程塑料（断路器/线槽） | 细密橡胶颗粒法线 | 0 / 0.42 |
+| 水泥地 | 大块污渍 + 砂粒 + 气孔（法线里气孔往下凹） | 0 / 0.14 |
+| 墙面/吊顶 | 抹灰色差 + 细橘皮 | 0 / 0.18 |
+| 安全线 | 黄黑斜条纹（永久磨损叠加） | 0.10 / 0.35 |
+
+几何细节补了：门板横向压筋 ×2、下部百叶 ×5、铭牌四角螺钉、厂家铭牌、柜内两侧布线槽（含齿口）、
+铜排支柱绝缘子、接线端子、接地铜排。**装饰件一律不带碰撞体**，不抢射线。
+
+### 12.4 怎么验收的（没法用眼睛看，就用数字）
+
+改了材质和灯，最容易的自欺是"看着差不多就行"。这里用 `SceneCapture` 固定机位渲染 + 统计量核对，
+两张图都在仓库里：[改造前](Screenshots/00_before_lookdev.png) / [改造后](Screenshots/04_after_lookdev.png)。
+
+| 指标 | 改造前 `00_before_lookdev.png` | 改造后 `04_after_lookdev.png` |
+|---|---|---|
+| 平均亮度 | 144.1 | 82.5 |
+| 对比度（亮度 std） | 24.6 | **46.6** |
+| 高光起点（p99） | 240.0 | 249.9 |
+| 细节能量 ÷ 平均亮度（Laplacian 均值） | 0.0204 | **0.0330**（约 1.6×） |
+| 过曝像素占比 | 0.02% | 0.93%（集中在灯管与辉光贴片，属预期） |
+
+对比度从 24.6 到 46.6 就是"平光"变"有明暗关系"；细节能量按亮度归一后仍有 1.6 倍，是贴图法线 + 反射探针的贡献。
+需要说明口径：前图是编辑器场景视图（自带上方向光 + 平光），后图是玩家机位、实时探针已生效、**隐藏 HUD**
+（避免 UI 文字边缘污染细节指标）。两张不是同一台相机，所以看的是趋势与量级，不是像素级 A/B。
+
+流程侧不受影响：`DemoWalkthrough` **42/42 全绿**（每次改完都重跑）。
+
+出图不用 Game 视图：`SceneCapture` 用临时相机渲染到 RenderTexture 再存 PNG，
+编辑模式就能出干净画面（README 顶部那三张就是它出的；菜单 **截图：README 三连图**）。
+

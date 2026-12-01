@@ -45,7 +45,12 @@ namespace VRTraining
 
         private void OnSessionStarted(TrainingSession s) => ResetTrigger();
 
-        private void OnSelectEntered(SelectEnterEventArgs args) => SimulateSelect();
+        private void OnSelectEntered(SelectEnterEventArgs args)
+        {
+            TrainingAudio.Play(SfxCue.Click, transform.position, 0.7f);
+            XRHaptics.Pulse(args.interactorObject, 0.35f, 0.05f);
+            SimulateSelect();
+        }
 
         /// <summary>走一遍选中逻辑。真实手柄射线、自动化测试、键盘兜底都走这里。</summary>
         public void SimulateSelect()

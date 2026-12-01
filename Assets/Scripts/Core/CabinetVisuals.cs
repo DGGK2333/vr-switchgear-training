@@ -15,6 +15,10 @@ namespace VRTraining
         [SerializeField] private Renderer liveLamp;      // 绿：带电
         [SerializeField] private Renderer deadLamp;      // 红：分闸
 
+        [Header("辉光（可选，由 LookDev 注入）")]
+        [SerializeField] private Renderer glowLive;
+        [SerializeField] private Renderer glowDead;
+
         [Header("参数")]
         [SerializeField] private float leverOffAngle = -35f;
         [SerializeField] private float leverSpeed = 5f;
@@ -78,6 +82,13 @@ namespace VRTraining
 
             SetLamp(liveLamp, !powerOff);
             SetLamp(deadLamp, powerOff);
+            SetGlow(glowLive, !powerOff);
+            SetGlow(glowDead, powerOff);
+        }
+
+        private static void SetGlow(Renderer r, bool on)
+        {
+            if (r != null && r.enabled != on) r.enabled = on;
         }
 
         private void Update()
@@ -117,5 +128,17 @@ namespace VRTraining
             liveLamp = live;
             deadLamp = dead;
         }
+
+        /// <summary>挂上指示灯辉光贴片（LookDev 构建时注入，不覆盖拨杆/指示灯引用）</summary>
+        public void SetGlowRenderers(Renderer live, Renderer dead)
+        {
+            glowLive = live;
+            glowDead = dead;
+
+            if (glowLive != null) SetGlow(glowLive, !IsPowerOff);
+            if (glowDead != null) SetGlow(glowDead, IsPowerOff);
+        }
+
+        private bool IsPowerOff => session != null && session.IsPowerOff;
     }
 }

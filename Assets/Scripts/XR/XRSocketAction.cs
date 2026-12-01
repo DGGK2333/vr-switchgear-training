@@ -60,12 +60,17 @@ namespace VRTraining
         {
             if (Time.time < suppressUntil) return;   // 复位窗口内的自动吸附不算玩家操作
             if (!IsRequired(args)) return;
+
+            TrainingAudio.Play(SfxCue.TagHang, transform.position);
+            XRHaptics.PulseHands(0.35f, 0.06f);
             SimulateEnter(null);
         }
 
         private void OnSocketExited(SelectExitEventArgs args)
         {
             if (!IsRequired(args.interactableObject != null ? args.interactableObject.transform.gameObject : null)) return;
+
+            TrainingAudio.Play(SfxCue.TagTake, transform.position, 0.8f);
             SimulateExit();
         }
 
