@@ -11,10 +11,23 @@ Unity **2022.3.62f3c1**（内置渲染管线）· XR Interaction Toolkit **2.6.5
 
 场景：`Assets/Scenes/SampleScene.unity`
 
+## 演示视频（46 秒）
+
+[![点击播放：VR 配电柜停送电实训演示](demo/cover.jpg)](https://github.com/DGGK2333/vr-switchgear-training/releases/download/v1.0.0/switchgear_demo.mp4)
+
+一条片子两条线：**正常走完 100 分 · 优秀**；另一条故意走错，系统当场判「未核对设备编号 −5」「操作顺序错误 −10」，结算 **85 分 · 违规 2 次**。
+
+- 播放 / 下载：[switchgear_demo.mp4](https://github.com/DGGK2333/vr-switchgear-training/releases/download/v1.0.0/switchgear_demo.mp4)（46.5s · 1920×1080 · 8 MB）
+- 字幕：[subtitles.srt](demo/subtitles.srt) · 作品说明：[作品说明卡.md](demo/作品说明卡.md)
+- 单纯想看画面：[demo/](demo/) 目录里也有同一份 mp4
+
+<div>
+
 ![HUD 与柜体](Screenshots/01_step1_hud.png)
 ![柜内元件（开门后）](Screenshots/03_interior.png)
 ![带电操作判死后的结算](Screenshots/02_result_panel.png)
 
+</div>
 授权与第三方素材说明见 [LICENSE-第三方说明.md](LICENSE-第三方说明.md)。
 
 ---
