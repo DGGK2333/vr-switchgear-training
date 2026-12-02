@@ -18,8 +18,9 @@ Unity **2022.3.62f3c1**（内置渲染管线）· XR Interaction Toolkit **2.6.5
 一条片子两条线：**正常走完 100 分 · 优秀**；另一条故意走错，系统当场判「未核对设备编号 −5」「操作顺序错误 −10」，结算 **85 分 · 违规 2 次**。
 
 - ▶ **完整成片**：[下载 switchgear_demo.mp4](https://github.com/DGGK2333/vr-switchgear-training/releases/download/v1.0.0/switchgear_demo.mp4)（46.5s · 1920×1080 · 8 MB）
-<!-- B 站链接上传后放这里，放在“下载”这一条上面 -->
 - 字幕：[subtitles.srt](demo/subtitles.srt) · 封面：[cover.jpg](demo/cover.jpg) · 作品说明：[作品说明卡.md](demo/作品说明卡.md)
+
+<!-- B 站链接上传后补一行在“完整成片”上面：- ▶ **在线播放（B 站）**：[标题](链接) -->
 
 <div>
 
